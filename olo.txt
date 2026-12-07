@@ -1,0 +1,1 @@
+dnf download --resolve --destdir=/rpms podman crun fuse-overlayfs slirp4netns shadow-utils
