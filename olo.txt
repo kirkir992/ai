@@ -6,3 +6,12 @@ podman run --rm \
   ghcr.io/ctrliq/ascender:latest \
   dnf download --resolve --alldeps --destdir=/rpms \
   podman crun fuse-overlayfs slirp4netns shadow-utils libslirp
+rm -rf /usr/libexec/ascender/receptor/rpms/*
+
+podman run --rm \
+  -e HTTP_PROXY=$HTTP_PROXY \
+  -e HTTPS_PROXY=$HTTPS_PROXY \
+  -v /usr/libexec/ascender/receptor/rpms:/rpms:Z \
+  ghcr.io/ctrliq/ascender:latest \
+  dnf -y install --downloadonly --downloaddir=/rpms \
+  podman crun fuse-overlayfs slirp4netns shadow-utils
