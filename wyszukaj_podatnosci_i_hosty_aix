@@ -1,0 +1,186 @@
+import json
+from typing import Optional
+import requests
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+
+class Tools:
+
+    def __init__(self):
+        pass
+
+    def wyszukaj_podatnosci_i_hosty_aix(
+        self,
+        fraza_szukana: str,
+        srodowisko: Optional[str] = None,
+        limit_hostow: int = 100,
+    ) -> str:
+        """
+        Przeszukuje bazę maszyn IBM AIX / VIOS (aix_hosts) dla całej populacji serwerów
+        oraz globalny katalog biuletynów CVE (global_cve_catalog).
+
+        :param fraza_szukana: Numer CVE (np. 'CVE-2026-12345'), nazwa filesetu (np. 'openssh', 'java8', 'perl'), nazwa hosta lub 'ALL'.
+        :param srodowisko: Opcjonalny filtr środowiska: 'PRD', 'DEV', 'TST', 'PRE', 'UT', 'NIEZNANE'.
+        :param limit_hostow: Maksymalna liczba hostów na liście (domyślnie 100, maks. 500).
+        """
+        HOST = "10.252.137.102:9200"
+        url_aix = "https://" + HOST + "/aix_hosts/_search"
+        url_global = "https://" + HOST + "/global_cve_catalog/_search"
+        auth = ("admin", "fMyD!2w7TDgp1xbC")
+
+        fraza = fraza_szukana.strip()
+        szukanie_cve = fraza.upper().startswith("CVE-")
+        limit_hostow = min(max(1, limit_hostow), 500)
+
+        must_clauses = []
+
+        if szukanie_cve:
+            must_clauses.append(
+                {"wildcard": {"applicable_cves.keyword": f"{fraza.upper()}*"}}
+            )
+        elif fraza.upper() != "ALL":
+            must_clauses.append(
+                {
+                    "query_string": {
+                        "query": f"*{fraza}*",
+                        "fields": [
+                            "host_name",
+                            "operating_system",
+                            "fileset",
+                            "applicable_cves",
+                        ],
+                        "allow_leading_wildcard": True,
+                    }
+                }
+            )
+
+        if srodowisko:
+            must_clauses.append(
+                {"match": {"lifecycle_environment": srodowisko.upper()}}
+            )
+
+        query = {"bool": {"must": must_clauses}} if must_clauses else {"match_all": {}}
+
+        payload = {
+            "query": query,
+            "size": limit_hostow,
+            "_source": [
+                "host_name",
+                "operating_system",
+                "lifecycle_environment",
+                "fileset",
+                "applicable_cves",
+                "last_report",
+            ],
+            "aggs": {
+                "wg_srodowiska": {
+                    "terms": {
+                        "field": "lifecycle_environment.keyword",
+                        "size": 20,
+                        "missing": "NIEZNANE",
+                    }
+                },
+                "wg_os": {
+                    "terms": {
+                        "field": "operating_system.keyword",
+                        "size": 20,
+                        "missing": "NIEZNANE",
+                    }
+                },
+            },
+        }
+
+        session = requests.Session()
+        session.trust_env = False
+
+        try:
+            resp = session.post(
+                url_aix, json=payload, auth=auth, verify=False, timeout=10
+            )
+            if resp.status_code != 200:
+                return f"Błąd OpenSearch AIX ({resp.status_code}): {resp.text}"
+
+            data = resp.json()
+            total_found = data.get("hits", {}).get("total", {}).get("value", 0)
+            hits = data.get("hits", {}).get("hits", [])
+            aggs = data.get("aggregations", {})
+
+            stat_env = {
+                b["key"]: b["doc_count"]
+                for b in aggs.get("wg_srodowiska", {}).get("buckets", [])
+            }
+            stat_os = {
+                (b["key"] if b["key"] else "Brak danych OS"): b["doc_count"]
+                for b in aggs.get("wg_os", {}).get("buckets", [])
+            }
+
+            # ZAWSZE pobieramy dane z global_cve_catalog, gdy zapytanie dotyczy CVE
+            global_info = None
+            if szukanie_cve:
+                try:
+                    g_resp = session.post(
+                        url_global,
+                        json={"query": {"term": {"cve_id.keyword": fraza.upper()}}},
+                        auth=auth,
+                        verify=False,
+                        timeout=5,
+                    )
+                    if g_resp.status_code == 200:
+                        g_hits = g_resp.json().get("hits", {}).get("hits", [])
+                        if g_hits:
+                            gs = g_hits[0]["_source"]
+                            global_info = {
+                                "data_publikacji": gs.get("date_published"),
+                                "status": gs.get("status"),
+                                "dotkniete_pakiety_z_cve": gs.get(
+                                    "affected_products", []
+                                ),
+                                "opis_podatnosci": gs.get("description"),
+                            }
+                except Exception:
+                    pass
+
+            lista_hostow = []
+            for h in hits:
+                s = h.get("_source", {})
+                filesets = s.get("fileset", [])
+                cves = s.get("applicable_cves", [])
+
+                dopasowane_filesets = (
+                    [f for f in filesets if fraza.lower() in f.lower()]
+                    if not szukanie_cve and fraza.upper() != "ALL"
+                    else filesets[:5]
+                )
+                dopasowane_cves = (
+                    [c for c in cves if c.upper().startswith(fraza.upper())]
+                    if szukanie_cve
+                    else cves[:5]
+                )
+
+                lista_hostow.append(
+                    {
+                        "host_name": s.get("host_name"),
+                        "env": s.get("lifecycle_environment") or "NIEZNANE",
+                        "os": s.get("operating_system") or "Brak danych",
+                        "pasujace_cve": dopasowane_cves,
+                        "pasujace_filesety": dopasowane_filesets,
+                    }
+                )
+
+            wynik = {
+                "zapytanie": fraza,
+                "filtr_srodowiska": srodowisko or "WSZYSTKIE",
+                "calkowita_liczba_pasujacych_hostow": total_found,
+                "podzial_na_srodowiska_cala_populacja": stat_env,
+                "podzial_na_systemy_cala_populacja": stat_os,
+                "szczegoly_z_global_cve_catalog": global_info
+                or "Brak wpisu w globalnym katalogu CVE.",
+                "zwrocono_szczegolow_hostow": len(lista_hostow),
+                "hosty": lista_hostow,
+            }
+            return json.dumps(wynik, ensure_ascii=False)
+
+        except Exception as e:
+            return f"Błąd komunikacji z OpenSearch AIX: {e}"
