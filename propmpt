@@ -12,3 +12,28 @@ ZASADY PREZENTACJI WYNIKÓW:
 - Jeśli `calkowita_liczba_pasujacych_hostow` jest większa niż liczba zwróconych elementów na liście `hosty`, poinformuj użytkownika, ile hostów wyświetlono, i zaproponuj zawężenie zapytania do konkretnego środowiska (`PRD`, `DEV`, `TST`).
 - Nie zmyślaj nazw serwerów ani numerów CVE, których nie ma w odpowiedzi z narzędzia.
 
+ 1445  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/satellite_hosts/_search?q=host_name:powermon*&pretty"
+ 1446  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/hmc_hosts/_search?q=host_name:powersc001*&pretty"
+ 1447  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/hmc_hosts/_search?q=host_name:i16test001*&pretty"
+ 1448  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/hmc_hosts/_search?q=host_name:aprdap086*&pretty"
+ 1449  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/satellite_hosts/_search?q=host_name:powermonlx*&pretty"
+ 1450  history |grep curl
+ 1451  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X PUT   "https://127.0.0.1:9200/satellite_hosts/_settings"   -H 'Content-Type: application/json'   -d '{"index.requests.cache.enable": true}'
+ 1452  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X PUT   "https://127.0.0.1:9200/documents/_settings"   -H 'Content-Type: application/json'   -d '{"index.requests.cache.enable": true}'
+ 1453  curl -X GET "http://localhost:9200/_cat/indices?v"
+ 1454  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X PUT   "https://127.0.0.1:9200/_cat/indices?v"   -H 'Content-Type: application/json'   -d '{"index.requests.cache.enable": true}'
+ 1455  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X PUT   "https://127.0.0.1:9200/_cat/indices?v"   -H 'Content-Type: application/json'
+ 1457  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X PUT   "https://127.0.0.1:9200/_cat/indices?v"
+ 1458  curl --noproxy "*" -k -u 'admin:fMyD!2w7TDgp1xbC' -X GET "https://127.0.0.1:9200/_cat/indices?v"
+ 1459  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/aix_hosts/_search?q=host_name:i16test001*&pretty"
+ 1460  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/aix_hosts/_search?q=host_name:powersc001*&pretty"
+ 1461  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/aix_hosts/_search?q=host_name:powersc003*&pretty"
+ 1470  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/aix_hosts/_search?q=host_name:i16test001*&pretty"
+ 1471  curl --noproxy "*" -k -u 'admin:fMyD!2w7TDgp1xbC' -X GET "https://127.0.0.1:9200/_cat/indices?v"
+ 1472  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/hmc_hosts/_search?q=host_name:i16test001*&pretty"
+ 1473  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/aix_hosts/_search?q=host_name:i16test001*&pretty"
+ 1474  curl   --noproxy "*"   -k   -u admin:fMyD\!2w7TDgp1xbC   -X GET   "https://127.0.0.1:9200/aix_hosts/_search?q=host_name:a04pni244*&pretty"
+ 1477  curl --noproxy "*" -k -u 'admin:fMyD!2w7TDgp1xbC' -X GET "https://127.0.0.1:9200/_cat/indices?v"
+ 1480  curl --noproxy "*" -k -u admin:fMyD\!2w7TDgp1xbC   -X GET "https://${IP}:${PORT}/satellite_hosts/_mapping?pretty"
+ 1481  curl --noproxy "*" -k -u admin:fMyD\!2w7TDgp1xbC   -X GET "https://${IP}:${PORT}/aix_hosts/_mapping?pretty"
+ 1705  watch -n 3 "curl -s --noproxy '*' -k -u admin:fMyD\!2w7TDgp1xbC https://${IP}:${PORT}/global_cve_catalog/_count"
